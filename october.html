@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lev — Навчання • Жовтень 2025</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --blue:#1a56db; --blue-l:#dbeafe;
+  --green:#059669; --green-l:#d1fae5;
+  --yellow:#d97706; --yellow-l:#fef3c7;
+  --purple:#7c3aed; --purple-l:#ede9fe;
+  --red:#dc2626; --red-l:#fee2e2;
+  --orange:#ea580c; --orange-l:#ffedd5;
+  --bg:#f7f6f1; --white:#fff; --border:#e5e7eb;
+  --text:#1e1b2e; --muted:#6b7280;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* SETUP MODAL */
+#setup-modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;display:flex;align-items:center;justify-content:center}
+#setup-modal.hidden{display:none}
+.modal-box{background:#fff;border-radius:20px;padding:32px;max-width:480px;width:90%}
+.modal-box h2{font-size:20px;font-weight:900;margin-bottom:8px}
+.modal-box p{font-size:13px;color:var(--muted);margin-bottom:20px;font-weight:600;line-height:1.6}
+.modal-box label{display:block;font-size:12px;font-weight:800;color:var(--text);margin-bottom:4px}
+.modal-box input{width:100%;border:2px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13px;font-family:'Nunito',sans-serif;margin-bottom:14px;outline:none}
+.modal-box input:focus{border-color:var(--blue)}
+.modal-btn{width:100%;background:var(--blue);color:#fff;border:none;border-radius:12px;padding:12px;font-size:15px;font-weight:900;cursor:pointer;font-family:'Nunito',sans-serif}
+.modal-btn:hover{background:#1447b5}
+.modal-note{margin-top:12px;font-size:11px;color:var(--muted);font-weight:600;text-align:center}
+
+/* HEADER */
+.header{background:linear-gradient(135deg,#1a56db,#0e3a9e);color:#fff;padding:24px 20px 20px;position:relative;overflow:hidden}
+.header::after{content:'';position:absolute;top:-50px;right:-50px;width:200px;height:200px;background:rgba(245,158,11,.15);border-radius:50%}
+.header-tag{display:inline-block;background:rgba(255,255,255,.15);border-radius:20px;padding:3px 12px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.header h1{font-size:22px;font-weight:900;line-height:1.2}
+.header-sub{font-size:13px;opacity:.75;font-weight:600;margin-top:4px}
+.header-stats{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.stat-pill{background:rgba(255,255,255,.15);border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700}
+.reset-btn{position:absolute;top:20px;right:20px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Nunito',sans-serif}
+.reset-btn:hover{background:rgba(255,255,255,.25)}
+
+/* TABS */
+.tabs{display:flex;gap:6px;padding:16px 16px 0;overflow-x:auto}
+.tab-btn{flex-shrink:0;padding:9px 16px;border-radius:12px 12px 0 0;font-weight:800;font-size:13px;cursor:pointer;border:none;background:#e5e7eb;color:var(--muted);font-family:'Nunito',sans-serif;transition:.15s}
+.tab-btn.active{background:#fff;color:var(--blue);box-shadow:0 -2px 0 var(--blue)}
+.tab-btn:hover:not(.active){background:#d1d5db}
+
+/* CONTENT */
+.container{padding:0 12px 40px}
+.week-panel{display:none;padding-top:12px}
+.week-panel.active{display:block}
+
+/* WEEK HEADER */
+.week-info{background:#fff;border-radius:14px;padding:16px 18px;margin-bottom:14px;border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.week-title{font-size:15px;font-weight:900}
+.week-topic{font-size:12px;color:var(--muted);font-weight:600;margin-top:2px}
+.progress-wrap{display:flex;align-items:center;gap:10px}
+.progress-bar{width:120px;height:8px;background:var(--border);border-radius:4px;overflow:hidden}
+.progress-fill{height:100%;background:var(--green);border-radius:4px;transition:.3s}
+.progress-pct{font-size:13px;font-weight:900;color:var(--green);min-width:36px;text-align:right}
+
+/* DAY CARD */
+.day-card{background:#fff;border-radius:14px;border:1px solid var(--border);margin-bottom:10px;overflow:hidden}
+.day-header{padding:12px 16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none}
+.day-header-left{display:flex;align-items:center;gap:10px}
+.day-badge{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.day-name{font-size:14px;font-weight:900}
+.day-date{font-size:12px;color:var(--muted);font-weight:600}
+.day-progress{font-size:12px;font-weight:800;color:var(--muted)}
+.day-chevron{font-size:16px;color:var(--muted);transition:transform .2s}
+.day-card.open .day-chevron{transform:rotate(180deg)}
+
+/* TYPE BADGES */
+.badge-heavy{background:var(--purple-l);color:var(--purple)}
+.badge-medium{background:var(--blue-l);color:var(--blue)}
+.badge-light{background:var(--green-l);color:var(--green)}
+.badge-independent{background:var(--orange-l);color:var(--orange)}
+
+/* DAY HEADER COLORS */
+.day-card.type-heavy .day-header{background:linear-gradient(135deg,var(--purple-l),#fff)}
+.day-card.type-light .day-header{background:linear-gradient(135deg,var(--green-l),#fff)}
+.day-card.type-independent .day-header{background:linear-gradient(135deg,var(--orange-l),#fff)}
+
+/* TASKS */
+.day-tasks{padding:8px 16px 14px;display:none;border-top:1px solid var(--border)}
+.day-card.open .day-tasks{display:block}
+
+.task-item{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid #f3f4f6}
+.task-item:last-child{border-bottom:none}
+.task-cb{width:20px;height:20px;border-radius:6px;border:2px solid var(--border);cursor:pointer;flex-shrink:0;margin-top:1px;appearance:none;-webkit-appearance:none;transition:.15s;position:relative}
+.task-cb:checked{background:var(--green);border-color:var(--green)}
+.task-cb:checked::after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:900}
+.task-label{flex:1;font-size:13px;font-weight:600;line-height:1.5;cursor:pointer;transition:color .15s}
+.task-label.done{color:var(--muted);text-decoration:line-through}
+.subj-dot{width:6px;height:6px;border-radius:2px;flex-shrink:0;margin-top:6px}
+
+/* SUBJECT COLORS */
+.dot-gramota{background:var(--blue)}
+.dot-math{background:var(--green)}
+.dot-svit{background:var(--yellow)}
+.dot-creative{background:var(--purple)}
+.dot-letter{background:var(--red)}
+
+/* LEGEND */
+.legend{display:flex;gap:12px;flex-wrap:wrap;padding:10px 16px 14px;font-size:11px;font-weight:700;color:var(--muted)}
+.legend-item{display:flex;align-items:center;gap:4px}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;right:20px;background:#1e1b2e;color:#fff;border-radius:10px;padding:10px 16px;font-size:13px;font-weight:700;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- SETUP MODAL -->
+<div id="setup-modal">
+  <div class="modal-box">
+    <h2>⚙️ Налаштування Supabase</h2>
+    <p>Вкажи дані свого Supabase проєкту — галочки зберігатимуться у хмарі з будь-якого пристрою.<br><br>
+    <b>Де знайти:</b> supabase.com → твій проєкт → Settings → API</p>
+    <label>Project URL</label>
+    <input id="sb-url" type="text" placeholder="https://xxxx.supabase.co">
+    <label>Anon Key (public)</label>
+    <input id="sb-key" type="text" placeholder="eyJhbGciOiJIUzI1NiIsInR5c...">
+    <button class="modal-btn" onclick="setupSupabase()">💾 Зберегти і продовжити</button>
+    <p class="modal-note">Дані зберігаються лише у цьому браузері</p>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <button class="reset-btn" onclick="showSetup()">⚙️ Налашт.</button>
+  <div class="header-tag">Інтелект України • 1 клас + Математика 2 клас</div>
+  <h1>Навчання Лева 🦁<br>Жовтень 2025</h1>
+  <div class="header-sub">6 жовтня — 2 листопада</div>
+  <div class="header-stats">
+    <div class="stat-pill">📅 4 тижні</div>
+    <div class="stat-pill" id="total-stat">⬜ 0 / 0 завдань</div>
+    <div class="stat-pill">🔥 Сб+Нд — найважче</div>
+    <div class="stat-pill">🌟 Пт+Вт — легко</div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchWeek(0,this)">📅 Тиждень 1<br><span style="font-size:10px;font-weight:600">6–12 жовт</span></button>
+  <button class="tab-btn" onclick="switchWeek(1,this)">📅 Тиждень 2<br><span style="font-size:10px;font-weight:600">13–19 жовт</span></button>
+  <button class="tab-btn" onclick="switchWeek(2,this)">📅 Тиждень 3<br><span style="font-size:10px;font-weight:600">20–26 жовт</span></button>
+  <button class="tab-btn" onclick="switchWeek(3,this)">📅 Тиждень 4<br><span style="font-size:10px;font-weight:600">27 жовт–2 лист</span></button>
+</div>
+
+<div class="container" id="weeks-container"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+const WEEKS = [
+{
+  id:'w1', label:'Тиждень 1', dates:'6–12 жовтня 2025',
+  topic:'📗 С, Н  •  ✖️ Множення на 4  •  🌍 Наш дім',
+  days:[
+    { id:'mon', name:'Понеділок', date:'6 жовт', type:'medium',
+      tasks:[
+        {id:'t1',s:'gramota',t:'Звук [с]. Буква С, с — знайомство. Склади: са, со, су, си, сі'},
+        {id:'t2',s:'gramota',t:'Читання слів з буквою С (2–3 рядки з підручника ІУ)'},
+        {id:'t3',s:'math',   t:'🔢 Множення на 4: знайомство. Складаємо таблицю 4×1…4×10 разом'},
+        {id:'t4',s:'svit',   t:'🏠 Наш дім: кімнати. Що є у вітальні / кухні / спальні / ванній?'},
+        {id:'t5',s:'creative',t:'🎨 Намалювати план своєї кімнати або всього будинку з підписами'},
+      ]},
+    { id:'tue', name:'Вівторок', date:'7 жовт', type:'light',
+      tasks:[
+        {id:'t1',s:'gramota',t:'📖 Читання вголос 15 хв — казка або вірш (будь-яка улюблена)'},
+        {id:'t2',s:'math',   t:'🎮 Гра: картки множення на 4. Хто швидше назве відповідь?'},
+      ]},
+    { id:'wed', name:'Середа', date:'8 жовт', type:'medium',
+      tasks:[
+        {id:'t1',s:'gramota',t:'Звук [н]. Буква Н, н — знайомство. Склади: на, но, ну, ні, не'},
+        {id:'t2',s:'gramota',t:'Читання слів і речень з Н (3–4 рядки)'},
+        {id:'t3',s:'math',   t:'🔢 Задачі на множення на 4: 2 задачі з умовою, схема задачі'},
+        {id:'t4',s:'svit',   t:'🛋 Меблі та прилади: що де стоїть? Навіщо? Правила безпеки вдома'},
+        {id:'t5',s:'creative',t:'✂️ Творче: вирізати або намалювати меблі для іграшкової кімнати'},
+      ]},
+    { id:'thu', name:'Четвер', date:'9 жовт', type:'medium',
+      tasks:[
+        {id:'t1',s:'gramota',t:'✏️ Письмо: буква С — елементи, рядок, склади (зошит ІУ)'},
+        {id:'t2',s:'gramota',t:'✏️ Письмо: буква Н — елементи, рядок, склади (зошит ІУ)'},
+        {id:'t3',s:'math',   t:'🔢 Закріплення таблиці ×4: записати 10 прикладів у зошит'},
+        {id:'t4',s:'creative',t:'🎵 Музика або мистецтво — вільний вибір'},
+      ]},
+    { id:'fri', name:"П'ятниця", date:'10 жовт', type:'independent',
+      tasks:[
+        {id:'t1',s:'gramota',t:'📖 Самостійно: читання картки або сторінки з С і Н (без допомоги)'},
+        {id:'t2',s:'math',   t:'🃏 Самостійно: картки ×4 — записати відповіді у зошит'},
+        {id:'t3',s:'creative',t:'🎨 Вільна творчість: малює, ліпить, будує — що хоче'},
+      ]},
+    { id:'sat', name:'Субота', date:'11 жовт', type:'heavy',
+      tasks:[
+        {id:'t1',s:'gramota',t:'🔥 НОВА: Буква С — повне пояснення. Звук→склади→слова→речення'},
+        {id:'t2',s:'gramota',t:'✏️ Письмо С у зошиті: рядок елементів + рядок букви + 3 склади'},
+        {id:'t3',s:'gramota',t:'📖 Читання тексту з С і Н (6–8 речень). Переказ 2–3 реченнями'},
+        {id:'t4',s:'math',   t:'🔥 НОВА: Таблиця ×4 повністю. Пояснення чому так. 15 прикладів'},
+        {id:'t5',s:'math',   t:'🧩 Beast Academy / нестандартні: 2 логічні задачі на множення'},
+        {id:'t6',s:'svit',   t:'🔥 НОВА: Наш дім. Відео або книга. Обговорення + безпека вдома'},
+        {id:'t7',s:'creative',t:'🏠 Проєкт: зробити "будиночок" з паперу або намалювати план квартири з підписами'},
+      ]},
+    { id:'sun', name:'Неділя', date:'12 жовт', type:'heavy',
+      tasks:[
+        {id:'t1',s:'gramota',t:'📖 Читання тексту (8–10 речень) з С і Н. Переказ своїми словами'},
+        {id:'t2',s:'gramota',t:'✏️ Диктант складів і слів: са, сон, ніс, нас, сані (3–5 слів)'},
+        {id:'t3',s:'math',   t:'🔢 Усний рахунок ×4: всю таблицю двічі (прямо і з кінця)'},
+        {id:'t4',s:'math',   t:'🧩 Задачі в 2 дії з ×4. Схема задачі. Beast Academy.'},
+        {id:'t5',s:'svit',   t:'🌿 Живий урок: обхід квартири — дитина називає всі кімнати і меблі українською'},
+        {id:'t6',s:'svit',   t:'🎓 Гра «вчитель»: дитина пояснює — що є в кожній кімнаті і навіщо?'},
+        {id:'t7',s:'gramota',t:'📖 Читання для задоволення — сама обирає книгу (20 хв)'},
+      ]},
+  ]
+},
+{
+  id:'w2', label:'Тиждень 2', dates:'13–19 жовтня 2025',
+  topic:'📗 Л, Р  •  ✖️ Множення на 5 + Ділення  •  🌍 Наша школа',
+  days:[
+    { id:'mon', name:'Понеділок', date:'13 жовт', type:'medium',
+      tasks:[
+        {id:'t1',s:'gramota',t:'Звук [л]. Буква Л, л — знайомство. Склади: ла, ло, лу, лі'},
+        {id:'t2',s:'gramota',t:'Читання слів з буквою Л (підручник ІУ, 2–3 рядки)'},
+        {id:'t3',s:'math',   t:'🔢 Множення на 5: знайомство. Чому ×5 легка? Закономірність'},
+        {id:'t4',s:'svit',   t:'🏫 Наша школа: кабінети, хто тут працює (вчитель, директор, бібліотекар)'},
+        {id:'t5',s:'creative',t:'🎨 Намалювати свій клас або школу'},
+      ]},
+    { id:'tue', name:'Вівторок', date:'14 жовт', type:'light',
+      tasks:[
+        {id:'t1',s:'gramota',t:'📖 Читання вголос 15 хв — казка з Л (лис, лось, лялька)'},
+        {id:'t2',s:'math',   t:'🎮 Гра: картки ×5. Хто швидше — ти чи дитина?'},
+      ]},
+    { id:'wed', name:'Середа', date:'15 жовт', type:'medium',
+      tasks:[
+        {id:'t1',s:'gramota',t:'Звук [р]. Буква Р, р — знайомство. Склади: ра, ро, ру, рі'},
+        {id:'t2',s:'gramota',t:'Читання слів і речень з Р (3–4 рядки)'},
+        {id:'t3',s:'math',   t:'🔢 НОВА: Що таке ділення? 6÷2=3 — пояснення через розклад на рівні групи'},
+        {id:'t4',s:'svit',   t:'📐 Шкільне приладдя: що є в пеналі / портфелі? Правила поведінки в школі'},
+        {id:'t5',s:'creative',t:'✂️ Зробити «шкільний список» — намалювати все приладдя і підписати'},
+      ]},
+    { id:'thu', name:'Четвер', date:'16 жовт', type:'medium',
+      tasks:[
+        {id:'t1',s:'gramota',t:'✏️ Письмо: буква Л — елементи, рядок, слова (зошит ІУ)'},
+        {id:'t2',s:'gramota',t:'✏️ Письмо: буква Р — елементи, рядок, слова (зошит ІУ)'},
+        {id:'t3',s:'math',   t:'🔢 Зв\'язок ×5 і ÷5: якщо 5×3=15, то 15÷5=3. 10 прикладів'},
+        {id:'t4',s:'creative',t:'🎵 Музика або мистецтво — вільний вибір'},
+      ]},
+    { id:'fri', name:"П'ятниця", date:'17 жовт', type:'independent',
+      tasks:[
+        {id:'t1',s:'gramota',t:'📖 Самостійно: читання карток зі словами Л і Р (без допомоги)'},
+        {id:'t2',s:'math',   t:'🃏 Самостійно: картки ×5 — записати відповіді у зошит'},
+        {id:'t3',s:'creative',t:'🎨 Вільна творчість — що хоче'},
+      ]},
+    { id:'sat', name:'Субота', date:'18 жовт', type:'heavy',
+      tasks:[
+        {id:'t1',s:'gramota',t:'🔥 НОВА: Буква Л і Р — повне пояснення. Звук→склади→слова→речення'},
+        {id:'t2',s:'gramota',t:'✏️ Письмо Л у зошиті: рядок + слова: лак, лось, лук'},
+        {id:'t3',s:'gramota',t:'📖 Читання тексту з Л і Р (6–8 речень). Відповіді на питання'},
+        {id:'t4',s:'math',   t:'🔥 НОВА: Таблиця ×5 повністю. Чому легка (закінчується 0 і 5). 15 прикладів'},
+        {id:'t5',s:'math',   t:'🧩 Введення ÷: 10÷2, 15÷3, 20÷4, 25÷5 — Beast Academy задачі'},
+        {id:'t6',s:'svit',   t:'🔥 НОВА: Наша школа. Хто тут є? Навіщо школа? Що таке навчання?'},
+        {id:'t7',s:'creative',t:'🏫 Проєкт: намалювати розклад уроків або «мій ідеальний клас»'},
+      ]},
+    { id:'sun', name:'Неділя', date:'19 жовт', type:'heavy',
+      tasks:[
+        {id:'t1',s:'gramota',t:'📖 Читання тексту (8–10 речень) з Л і Р. Переказ. Заголовок'},
+        {id:'t2',s:'gramota',t:'✏️ Диктант: ла, рак, лук, рот, луг, рік (5–6 слів)'},
+        {id:'t3',s:'math',   t:'🔢 Усна таблиця ×5: прямо, з кінця, у довільному порядку'},
+        {id:'t4',s:'math',   t:'🧩 Задачі: ×5 і ÷5 в 2 дії. Скласти власну задачу на ×5'},
+        {id:'t5',s:'svit',   t:'🌿 Живий урок: розповісти про свою школу або клас (що там є)'},
+        {id:'t6',s:'svit',   t:'🎓 Гра «вчитель»: дитина пояснює — хто є в школі і що вони роблять'},
+        {id:'t7',s:'gramota',t:'📖 Читання для задоволення (20 хв)'},
+      ]},
+  ]
+},
+{
+  id:'w3', label:'Тиждень 3', dates:'20–26 жовтня 2025',
+  topic:'📗 К, В  •  ➗ Ділення на 2, 3, 4  •  🌍 Місто і транспорт',
+  days:[
+    { id:'mon', name:'Понеділок', date:'20 жовт', type:'medium',
+      tasks:[
+        {id:'t1',s:'gramota',t:'Звук [к]. Буква К, к — знайомство. Склади: ка, ко, ку, кі, ки'},
+        {id:'t2',s:'gramota',t:'Читання слів і речень з К (підручник ІУ, 2–3 рядки)'},
+        {id:'t3',s:'math',   t:'➗ Ділення на 2: 2÷2, 4÷2…20÷2. Зв\'язок: 2×?=10 → 10÷2=?'},
+        {id:'t4',s:'svit',   t:'🏙 Моє місто/село: що є (вулиці, будівлі, площі, парки, магазини)?'},
+        {id:'t5',s:'creative',t:'🗺 Намалювати карту свого кварталу або вулиці'},
+      ]},
+    { id:'tue', name:'Вівторок', date:'21 жовт', type:'light',
+      tasks:[
+        {id:'t1',s:'gramota',t:'📖 Читання вголос 15 хв — слова і речення з К'},
+        {id:'t2',s:'math',   t:'🎮 Гра: ÷2 — картки. Пройти всю таблицю якнайшвидше'},
+      ]},
+    { id:'wed', name:'Середа', date:'22 жовт', type:'medium',
+      tasks:[
+        {id:'t1',s:'gramota',t:'Звук [в]. Буква В, в — знайомство. Склади: ва, во, ву, ві, ви'},
+        {id:'t2',s:'gramota',t:'Читання слів і речень з В (3–4 рядки)'},
+        {id:'t3',s:'math',   t:'➗ Ділення на 3: 3÷3, 6÷3…30÷3. Зв\'язок з таблицею ×3'},
+        {id:'t4',s:'svit',   t:'🚗 Транспорт: наземний, підземний, водний, повітряний. Правила безпеки'},
+        {id:'t5',s:'creative',t:'🚌 Намалювати транспорт або зробити паперовий автобус / потяг'},
+      ]},
+    { id:'thu', name:'Четвер', date:'23 жовт', type:'medium',
+      tasks:[
+        {id:'t1',s:'gramota',t:'✏️ Письмо: буква К — елементи, рядок, слова (зошит ІУ)'},
+        {id:'t2',s:'gramota',t:'✏️ Письмо: буква В — елементи, рядок, слова (зошит ІУ)'},
+        {id:'t3',s:'math',   t:'➗ Ділення на 4: 4÷4, 8÷4…40÷4. Задачі на ÷4'},
+        {id:'t4',s:'creative',t:'🎵 Музика або мистецтво — вільний вибір'},
+      ]},
+    { id:'fri', name:"П'ятниця", date:'24 жовт', type:'independent',
+      tasks:[
+        {id:'t1',s:'gramota',t:'📖 Самостійно: читання карток або сторінки з К і В (без допомоги)'},
+        {id:'t2',s:'math',   t:'🃏 Самостійно: приклади на ÷2 і ÷3 — записати відповіді'},
+        {id:'t3',s:'creative',t:'🎨 Вільна творчість — що хоче'},
+      ]},
+    { id:'sat', name:'Субота', date:'25 жовт', type:'heavy',
+      tasks:[
+        {id:'t1',s:'gramota',t:'🔥 НОВА: Буква К і В — повне пояснення. Звук→склади→слова→речення'},
+        {id:'t2',s:'gramota',t:'✏️ Письмо К у зошиті: рядок + слова: кіт, вовк, вікно, кава'},
+        {id:'t3',s:'gramota',t:'📖 Читання тексту з К і В (8 речень). Переказ + заголовок'},
+        {id:'t4',s:'math',   t:'🔥 НОВА: Таблиця ділення на 2, 3, 4 — разом. Зв\'язок із множенням'},
+        {id:'t5',s:'math',   t:'🧩 Beast Academy: задачі на ÷. Знайди невідомий множник'},
+        {id:'t6',s:'svit',   t:'🔥 НОВА: Місто і транспорт. Відео або книга. Правила вулиці'},
+        {id:'t7',s:'creative',t:'🌆 Проєкт: намалювати або зліпити «мій транспорт» + підписати вулицю'},
+      ]},
+    { id:'sun', name:'Неділя', date:'26 жовт', type:'heavy',
+      tasks:[
+        {id:'t1',s:'gramota',t:'📖 Читання тексту (10 речень) з К і В. Переказ. Відповіді на питання'},
+        {id:'t2',s:'gramota',t:'✏️ Диктант: кіт, вовк, вікно, кава, вулиця (5–6 слів)'},
+        {id:'t3',s:'math',   t:'🔢 Усний рахунок: ÷2, ÷3, ÷4 — вся таблиця в довільному порядку'},
+        {id:'t4',s:'math',   t:'🧩 Задачі в 2 дії: × і ÷ разом. Скласти задачу про транспорт'},
+        {id:'t5',s:'svit',   t:'🌿 Живий урок: прогулянка містом/двором — знаходимо і називаємо транспорт'},
+        {id:'t6',s:'svit',   t:'🎓 Гра «вчитель»: дитина пояснює — які правила безпеки на вулиці?'},
+        {id:'t7',s:'gramota',t:'📖 Читання для задоволення (20 хв)'},
+      ]},
+  ]
+},
+{
+  id:'w4', label:'Тиждень 4', dates:'27 жовт – 2 листопада',
+  topic:'📗 Т, Д  •  ➗ Ділення на 5 + Підсумок жовтня  •  🌍 Моя родина',
+  days:[
+    { id:'mon', name:'Понеділок', date:'27 жовт', type:'medium',
+      tasks:[
+        {id:'t1',s:'gramota',t:'Звук [т]. Буква Т, т — знайомство. Склади: та, то, ту, ті, ти'},
+        {id:'t2',s:'gramota',t:'Читання слів і речень з Т (підручник ІУ)'},
+        {id:'t3',s:'math',   t:'➗ Ділення на 5: 5÷5, 10÷5…50÷5. Закономірність (закінчується 0 або 5)'},
+        {id:'t4',s:'svit',   t:'👨‍👩‍👧 Моя родина: хто є? Як звати? Хто ким є (мама, тато, бабуся…)'},
+        {id:'t5',s:'creative',t:'🌳 Намалювати родинне дерево і підписати імена'},
+      ]},
+    { id:'tue', name:'Вівторок', date:'28 жовт', type:'light',
+      tasks:[
+        {id:'t1',s:'gramota',t:'📖 Читання вголос 15 хв — казка про родину або сімейна книга'},
+        {id:'t2',s:'math',   t:'🎮 Гра: ÷5 — картки. Вся таблиця якнайшвидше'},
+      ]},
+    { id:'wed', name:'Середа', date:'29 жовт', type:'medium',
+      tasks:[
+        {id:'t1',s:'gramota',t:'Звук [д]. Буква Д, д — знайомство. Пара Т-Д (глухий-дзвінкий)'},
+        {id:'t2',s:'gramota',t:'Читання слів і речень з Д (3–4 рядки)'},
+        {id:'t3',s:'math',   t:'🔢 Підсумок: всі таблиці ×2,×3,×4,×5 і ÷2,÷3,÷4,÷5 — вікторина'},
+        {id:'t4',s:'svit',   t:'🌳 Родинне дерево: де живуть родичі? Традиції нашої родини'},
+        {id:'t5',s:'creative',t:'💌 Написати листа або намалювати листівку для когось з родини'},
+      ]},
+    { id:'thu', name:'Четвер', date:'30 жовт', type:'medium',
+      tasks:[
+        {id:'t1',s:'gramota',t:'✏️ Письмо: буква Т — елементи, рядок, слова: тато, торт, тигр'},
+        {id:'t2',s:'gramota',t:'✏️ Письмо: буква Д — елементи, рядок, слова: дім, дуб, дід'},
+        {id:'t3',s:'math',   t:'🧩 Задачі на всі таблиці: 5 задач із умовою і схемою'},
+        {id:'t4',s:'creative',t:'🎵 Музика або мистецтво — вільний вибір'},
+      ]},
+    { id:'fri', name:"П'ятниця", date:'31 жовт', type:'independent',
+      tasks:[
+        {id:'t1',s:'gramota',t:'📖 Самостійно: читання карток або сторінки з Т і Д (без допомоги)'},
+        {id:'t2',s:'math',   t:'🃏 Самостійно: перевірочний аркуш — 10 прикладів на ×і÷'},
+        {id:'t3',s:'creative',t:'🎨 Вільна творчість — що хоче'},
+      ]},
+    { id:'sat', name:'Субота', date:'1 лист', type:'heavy',
+      tasks:[
+        {id:'t1',s:'gramota',t:'🔥 НОВА: Буква Т і Д — повне пояснення. Звук→склади→слова→речення'},
+        {id:'t2',s:'gramota',t:'✏️ Письмо Т у зошиті: рядок + слова: тато, торт, тигр, Таня'},
+        {id:'t3',s:'gramota',t:'📖 Читання тексту з Т і Д (8–10 речень). Переказ і заголовок'},
+        {id:'t4',s:'math',   t:'🔥 ПІДСУМОК: всі таблиці ×2…×5 і ÷2…÷5. 30 прикладів усно'},
+        {id:'t5',s:'math',   t:'🧩 Beast Academy: підсумковий розділ. Задачі на логіку і множення'},
+        {id:'t6',s:'svit',   t:'🔥 НОВА: Моя родина — проєкт. Відео або альбом. Розповідь про кожного'},
+        {id:'t7',s:'creative',t:'🌳 Проєкт: оформити родинне дерево (малюнок, колаж або паперовий виріб)'},
+      ]},
+    { id:'sun', name:'Неділя', date:'2 лист', type:'heavy',
+      tasks:[
+        {id:'t1',s:'gramota',t:'📖 Підсумок жовтня: читання тексту (10–12 речень). Переказ'},
+        {id:'t2',s:'gramota',t:'✏️ Диктант жовтня: тато, дім, кіт, вовк, рак, лак (6–8 слів)'},
+        {id:'t3',s:'math',   t:'🔢 Підсумковий усний рахунок: вся таблиця ×2…×5 і ÷ за 3 хв'},
+        {id:'t4',s:'math',   t:'🏆 Свято математики: дитина складає 5 своїх задач на × і ÷'},
+        {id:'t5',s:'svit',   t:'🌿 Живий урок: родинна прогулянка — дитина розповідає про жовтень'},
+        {id:'t6',s:'svit',   t:'🎓 Гра «вчитель»: дитина пояснює — чого навчилась у жовтні?'},
+        {id:'t7',s:'gramota',t:'📖 Читання для задоволення (20 хв) + запис у читацький щоденник'},
+      ]},
+  ]
+},
+];
+
+// ─── SUPABASE ─────────────────────────────────────────────────────────────────
+let sb = null;
+const progress = {}; // key → boolean
+
+function initSupabase() {
+  const url = localStorage.getItem('sb_url');
+  const key = localStorage.getItem('sb_key');
+  if (url && key) {
+    try { sb = supabase.createClient(url, key); } catch(e) { sb = null; }
+    document.getElementById('setup-modal').classList.add('hidden');
+  } else {
+    document.getElementById('setup-modal').classList.remove('hidden');
+  }
+}
+
+function setupSupabase() {
+  const url = document.getElementById('sb-url').value.trim();
+  const key = document.getElementById('sb-key').value.trim();
+  if (!url || !key) { alert('Заповни обидва поля!'); return; }
+  localStorage.setItem('sb_url', url);
+  localStorage.setItem('sb_key', key);
+  try { sb = supabase.createClient(url, key); } catch(e) { alert('Помилка підключення: ' + e.message); return; }
+  document.getElementById('setup-modal').classList.add('hidden');
+  loadAllProgress();
+}
+
+function showSetup() {
+  document.getElementById('setup-modal').classList.remove('hidden');
+  const url = localStorage.getItem('sb_url') || '';
+  const key = localStorage.getItem('sb_key') || '';
+  document.getElementById('sb-url').value = url;
+  document.getElementById('sb-key').value = key;
+}
+
+async function loadAllProgress() {
+  if (!sb) return;
+  try {
+    const { data, error } = await sb.from('education_progress').select('task_key,checked');
+    if (error) { console.error('Load error:', error); return; }
+    (data || []).forEach(row => { progress[row.task_key] = row.checked; });
+    applyProgress();
+  } catch(e) { console.error('Load failed:', e); }
+}
+
+async function saveTask(key, checked) {
+  progress[key] = checked;
+  if (!sb) return;
+  try {
+    await sb.from('education_progress').upsert({ task_key: key, checked, updated_at: new Date().toISOString() }, { onConflict: 'task_key' });
+  } catch(e) { console.error('Save error:', e); }
+}
+
+function applyProgress() {
+  document.querySelectorAll('.task-cb').forEach(cb => {
+    const key = cb.dataset.key;
+    if (progress[key] !== undefined) {
+      cb.checked = progress[key];
+      const label = cb.closest('.task-item').querySelector('.task-label');
+      if (label) label.classList.toggle('done', progress[key]);
+    }
+  });
+  updateAllProgress();
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+const subjLabel = { gramota:'📗 Грамота', math:'📐 Математика', svit:'🌍 Я пізнаю світ', creative:'🎨 Творчо' };
+const typeLabel = { heavy:'🔥 Найважче', medium:'📚 Середній', light:'🍃 Легкий', independent:'🌟 Самостійно' };
+const typeBadge = { heavy:'badge-heavy', medium:'badge-medium', light:'badge-light', independent:'badge-independent' };
+
+function buildDayCard(day, weekId) {
+  const tasks = day.tasks.map(t => {
+    const key = `${weekId}_${day.id}_${t.id}`;
+    return `
+      <div class="task-item">
+        <div class="subj-dot dot-${t.s}"></div>
+        <input type="checkbox" class="task-cb" data-key="${key}" onchange="onCheck(this)">
+        <label class="task-label" onclick="toggleCheck(this)">${t.t}</label>
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="day-card type-${day.type}" id="card-${weekId}-${day.id}">
+      <div class="day-header" onclick="toggleDay(this)">
+        <div class="day-header-left">
+          <span class="day-badge ${typeBadge[day.type]}">${typeLabel[day.type]}</span>
+          <div>
+            <div class="day-name">${day.name}</div>
+            <div class="day-date">${day.date}</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="day-progress" id="dprog-${weekId}-${day.id}">0/${day.tasks.length}</span>
+          <span class="day-chevron">▾</span>
+        </div>
+      </div>
+      <div class="day-tasks">${tasks}</div>
+    </div>`;
+}
+
+function buildWeekPanel(week, idx) {
+  const days = week.days.map(d => buildDayCard(d, week.id)).join('');
+  const total = week.days.reduce((s, d) => s + d.tasks.length, 0);
+  return `
+    <div class="week-panel ${idx === 0 ? 'active' : ''}" id="panel-w${idx}">
+      <div class="week-info">
+        <div>
+          <div class="week-title">${week.label} • ${week.dates}</div>
+          <div class="week-topic">${week.topic}</div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-bar"><div class="progress-fill" id="wbar-${week.id}" style="width:0%"></div></div>
+          <span class="progress-pct" id="wpct-${week.id}">0%</span>
+        </div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--blue);margin-right:3px"></span>Грамота</div>
+        <div class="legend-item"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--green);margin-right:3px"></span>Математика</div>
+        <div class="legend-item"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--yellow);margin-right:3px"></span>Я пізнаю світ</div>
+        <div class="legend-item"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--purple);margin-right:3px"></span>Творчо</div>
+      </div>
+      ${days}
+    </div>`;
+}
+
+function render() {
+  const container = document.getElementById('weeks-container');
+  container.innerHTML = WEEKS.map((w, i) => buildWeekPanel(w, i)).join('');
+}
+
+// ─── INTERACTIONS ─────────────────────────────────────────────────────────────
+function switchWeek(idx, btn) {
+  document.querySelectorAll('.week-panel').forEach((p, i) => p.classList.toggle('active', i === idx));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function toggleDay(header) {
+  header.closest('.day-card').classList.toggle('open');
+}
+
+function onCheck(cb) {
+  const key = cb.dataset.key;
+  const label = cb.closest('.task-item').querySelector('.task-label');
+  label.classList.toggle('done', cb.checked);
+  saveTask(key, cb.checked);
+  updateAllProgress();
+  if (cb.checked) showToast('✓ Завдання виконано!');
+}
+
+function toggleCheck(label) {
+  const item = label.closest('.task-item');
+  const cb = item.querySelector('.task-cb');
+  cb.checked = !cb.checked;
+  onCheck(cb);
+}
+
+function updateAllProgress() {
+  let grandTotal = 0, grandDone = 0;
+  WEEKS.forEach(week => {
+    let wTotal = 0, wDone = 0;
+    week.days.forEach(day => {
+      let dDone = 0;
+      day.tasks.forEach(t => {
+        const key = `${week.id}_${day.id}_${t.id}`;
+        const cb = document.querySelector(`[data-key="${key}"]`);
+        if (cb && cb.checked) dDone++;
+      });
+      const dayEl = document.getElementById(`dprog-${week.id}-${day.id}`);
+      if (dayEl) dayEl.textContent = `${dDone}/${day.tasks.length}`;
+      wTotal += day.tasks.length;
+      wDone += dDone;
+    });
+    const pct = wTotal ? Math.round(wDone / wTotal * 100) : 0;
+    const bar = document.getElementById(`wbar-${week.id}`);
+    const pctEl = document.getElementById(`wpct-${week.id}`);
+    if (bar) bar.style.width = pct + '%';
+    if (pctEl) pctEl.textContent = pct + '%';
+    grandTotal += wTotal;
+    grandDone += wDone;
+  });
+  const statEl = document.getElementById('total-stat');
+  if (statEl) statEl.textContent = `✅ ${grandDone} / ${grandTotal} завдань`;
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1500);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+render();
+initSupabase();
+loadAllProgress();
+updateAllProgress();
+</script>
+
+<!--
+═══════════════════════════════════════════════════
+  SUPABASE SETUP — виконай у Supabase SQL Editor:
+═══════════════════════════════════════════════════
+
+CREATE TABLE IF NOT EXISTS education_progress (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  task_key text UNIQUE NOT NULL,
+  checked boolean DEFAULT false,
+  updated_at timestamptz DEFAULT now()
+);
+
+ALTER TABLE education_progress ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "allow_all" ON education_progress FOR ALL USING (true) WITH CHECK (true);
+
+═══════════════════════════════════════════════════
+  GITHUB PAGES — як завантажити:
+  1. Перейменуй цей файл на index.html
+  2. Завантаж у репо: villevian/Education-lev
+  3. Settings → Pages → Branch: main, folder: / (root)
+  4. Сайт буде на: villevian.github.io/Education-lev
+═══════════════════════════════════════════════════
+-->
+</body>
+</html>
